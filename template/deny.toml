@@ -1,0 +1,31 @@
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+# Modules may be used only by `server`, never by each other. That is what keeps
+# them easy to split into services. `just new-module` adds each new module above
+# the marker; keep it.
+deny = [
+    { crate = "greeting", wrappers = ["server"] },
+    # new-module: deny
+]
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+unused-allowed-license = "allow"
+private = { ignore = true }
+
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"

@@ -1,0 +1,27 @@
+set dotenv-load
+set positional-arguments
+
+default:
+    @just --list
+
+# Run the application
+run:
+    cargo run
+
+# Run all tests
+test:
+    cargo test
+
+# Same static checks as CI, which also requires an up-to-date Cargo.lock
+check:
+    cargo fmt --check
+    cargo clippy --all-targets -- -D warnings
+    cargo deny check
+
+# Create a module and connect it: just new-module invoices
+new-module name:
+    bash scripts/new-module.sh "$1"
+
+# Turn [Unreleased] in CHANGELOG.md into a version: just release 1.2.0
+release version:
+    bash scripts/release.sh "$1"

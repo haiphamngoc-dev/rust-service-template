@@ -1,0 +1,32 @@
+# Generates a service from the template and checks that it works.
+name: Template CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1" # catches breakage from new dependency releases
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-generate,cargo-deny
+      - run: cargo generate --path . --name demo-service --destination "$RUNNER_TEMP" --silent --define description=Demo --define ci=github --define repository=
+      - name: Check the generated service
+        working-directory: ${{ runner.temp }}/demo-service
+        run: |
+          rustup toolchain install
+          cargo clippy --all-targets -- -D warnings
+          bash scripts/new-module.sh sample
+          cargo generate-lockfile
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+          cargo deny check
+          docker build .

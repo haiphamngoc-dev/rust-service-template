@@ -1,0 +1,26 @@
+[template]
+cargo_generate_version = ">=0.22.0"
+# CI files use their own ${...} syntax and must be copied verbatim.
+exclude = [".github/workflows/*", ".gitlab-ci.yml", "scripts/*"]
+
+[placeholders.description]
+type = "string"
+prompt = "One-line service description"
+default = "Internal backend service"
+
+[placeholders.repository]
+type = "string"
+prompt = "Repository URL, e.g. https://gitlab.example.com/team/my-service (may be empty)"
+default = ""
+
+[placeholders.ci]
+type = "string"
+prompt = "Where will this service be hosted?"
+choices = ["github", "gitlab"]
+default = "github"
+
+[conditional.'ci == "github"']
+ignore = [".gitlab-ci.yml", ".gitlab"]
+
+[conditional.'ci == "gitlab"']
+ignore = [".github"]

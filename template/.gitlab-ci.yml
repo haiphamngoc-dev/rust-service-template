@@ -1,0 +1,43 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [check]
+
+.rust:
+  stage: check
+  image: rust:1.100.1-bookworm
+  variables:
+    CARGO_HOME: $CI_PROJECT_DIR/.cargo-home
+  cache:
+    key:
+      files: [Cargo.lock]
+      prefix: $CI_JOB_NAME
+    paths: [.cargo-home/registry, target]
+  before_script:
+    # rustup cannot update itself while CARGO_HOME points at the cache.
+    - rustup toolchain install --no-self-update
+    # Cargo compares dates. Without this, a cache from another branch can pass
+    # for up to date, and its code is tested instead of this one's.
+    - find crates -type f -exec touch {} +
+
+lint:
+  extends: .rust
+  script:
+    - cargo fmt --check
+    - cargo clippy --all-targets --locked -- -D warnings
+
+test:
+  extends: .rust
+  script:
+    - cargo test --locked
+
+deny:
+  extends: .rust
+  cache: []
+  variables:
+    DENY: cargo-deny-0.20.2-x86_64-unknown-linux-musl
+  script:
+    - curl -fsSL "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/$DENY.tar.gz" | tar xz
+    - ./$DENY/cargo-deny check

@@ -1,0 +1,3 @@
+# Người duyệt mặc định cho từng phần. Bỏ dấu # và thay bằng team thật.
+# *                        @your-org/your-team
+# /crates/platform/        @your-org/platform-team

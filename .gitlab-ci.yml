@@ -1,0 +1,21 @@
+# Generates a service from the template and checks that it works.
+# Add a weekly pipeline schedule to catch breakage from new dependency releases.
+generate:
+  image: rust:1.100.1-bookworm
+  variables:
+    TARGET: x86_64-unknown-linux-musl
+    USER: ci # cargo-generate needs a user name; containers have none
+  script:
+    # Prebuilt: compiling these two takes about nine minutes.
+    - curl -fsSL "https://github.com/cargo-generate/cargo-generate/releases/download/v0.26.1/cargo-generate-v0.26.1-$TARGET.tar.gz" | tar xz -C /usr/local/bin cargo-generate
+    - curl -fsSL "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-$TARGET.tar.gz" | tar xz -C /usr/local/bin --strip-components=1 "cargo-deny-0.20.2-$TARGET/cargo-deny"
+    - cargo generate --path . --name demo-service --destination /tmp --silent --define description=Demo --define ci=gitlab --define repository=
+    - cd /tmp/demo-service
+    - rustup toolchain install
+    - cargo clippy --all-targets -- -D warnings
+    - bash scripts/new-module.sh sample
+    - cargo generate-lockfile
+    - cargo fmt --check
+    - cargo clippy --all-targets --locked -- -D warnings
+    - cargo test --locked
+    - cargo deny check
